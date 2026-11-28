@@ -8,7 +8,19 @@
 #define BNO08X_CS 10
 #define BNO08X_INT 9
 
-// bool buttonPressed = false;
+// ---------------- Fingertip contact switches (Arduino Mega) ----------------
+// Each switch connects a finger pad to GND (the thumb pad is wired to GND).
+// Pins use INPUT_PULLUP, so LOW = finger touching thumb = PRESSED.
+// Pins 22-25 are plain digital pins on the Mega's end header. They avoid
+// I2C (20/21), SPI (50-53) and Serial (0/1).
+const int NUM_FINGERS = 4;
+const int fingerPins[NUM_FINGERS] = {22, 23, 24, 25};
+const char* fingerNames[NUM_FINGERS] = {"Index", "Middle", "Ring", "Pinky"};
+
+const unsigned long DEBOUNCE_MS = 25;
+bool fingerState[NUM_FINGERS];          // debounced state, true = pressed
+bool fingerLastReading[NUM_FINGERS];
+unsigned long fingerLastChange[NUM_FINGERS];
 
 // #define FAST_MODE
 
@@ -58,7 +70,11 @@ void setup(void) {
   }
   Serial.println("BNO08x Found!");
 
-  pinMode(51, INPUT_PULLUP);
+  for (int i = 0; i < NUM_FINGERS; i++) {
+    pinMode(fingerPins[i], INPUT_PULLUP);
+    fingerState[i] = fingerLastReading[i] = false;
+    fingerLastChange[i] = 0;
+  }
 
   setReports(reportType, reportIntervalUs);
 
@@ -92,7 +108,25 @@ void quaternionToEulerGI(sh2_GyroIntegratedRV_t* rotational_vector, euler_t* ypr
     quaternionToEuler(rotational_vector->real, rotational_vector->i, rotational_vector->j, rotational_vector->k, ypr, degrees);
 }
 
+// Debounce all fingertip switches. Called every loop so presses are caught
+// even between IMU reports.
+void updateFingers() {
+  unsigned long now = millis();
+  for (int i = 0; i < NUM_FINGERS; i++) {
+    bool reading = (digitalRead(fingerPins[i]) == LOW);   // LOW = touching thumb
+    if (reading != fingerLastReading[i]) {
+      fingerLastChange[i] = now;
+      fingerLastReading[i] = reading;
+    }
+    if (now - fingerLastChange[i] > DEBOUNCE_MS && reading != fingerState[i]) {
+      fingerState[i] = reading;
+    }
+  }
+}
+
 void loop() {
+
+  updateFingers();
 
   if (bno08x.wasReset()) {
     Serial.print("sensor was reset ");
@@ -120,15 +154,17 @@ void loop() {
     // Serial.println(ypr.roll);
 
     
+    // Output: yaw,pitch,index,middle,ring,pinky   (finger: 1 = pressed, 0 = released)
+    // Because of how the BNO is mounted on the glove, the sensor's ROLL axis is
+    // the hand's pitch (tilt up/down), so we send ypr.roll as "pitch".
     Serial.print(ypr.yaw);
     Serial.print(",");
-    Serial.print(ypr.pitch);
-    Serial.print(",");
-    if (digitalRead(51) == HIGH) {
-      Serial.println(1);
-    } else {
-      Serial.println(0);
+    Serial.print(ypr.roll);
+    for (int i = 0; i < NUM_FINGERS; i++) {
+      Serial.print(",");
+      Serial.print(fingerState[i] ? 1 : 0);
     }
+    Serial.println();
 
   }
 
