@@ -82,7 +82,7 @@ while True:
                 move_x = int(dx)
                 move_y = int(-dy) # Inverted so tilting down moves cursor down
 
-                print(f"IMU: {yaw:.2f}, {pitch:.2f} | Moving Mouse: X={move_x}, Y={move_y}")
+                # print(f"IMU: {yaw:.2f}, {pitch:.2f} | Moving Mouse: X={move_x}, Y={move_y}")
 
                 # Only send command if movement is at least 1 pixel
                 if move_x != 0 or move_y != 0:
@@ -99,6 +99,14 @@ while True:
             elif fingers[0] == 0 and prev_fingers[0] == 1:
                 pyautogui.mouseUp()
                 print("Left Click UP")
+
+            # Middle finger = right click
+            if fingers[1] == 1 and prev_fingers[1] == 0:
+                pyautogui.mouseDown(button='right')
+                print("Right Click DOWN")
+            elif fingers[1] == 0 and prev_fingers[1] == 1:
+                pyautogui.mouseUp(button='right')
+                print("Right Click UP")
 
             prev_yaw = yaw
             prev_pitch = pitch

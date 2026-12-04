@@ -23,6 +23,7 @@
 #include <esp_now.h>
 #include <esp_wifi.h>
 #include <Adafruit_BNO08x.h>
+#include "hand_mode.h"   // Robotic hand mode
 
 // ---------------- ESP-NOW settings ----------------
 uint8_t RECEIVER_MAC[6] = {0xA0, 0xB7, 0x65, 0x1A, 0x7C, 0x30};
@@ -187,6 +188,12 @@ void updateFingers() {
 }
 
 void loop() {
+
+  checkMode();   // type h = hand mode, g = glove mode in the Serial Monitor
+  if (handMode) {
+    handLoop();
+    return;
+  }
 
   updateFingers();
 
