@@ -5,12 +5,12 @@ import pyautogui
 # ---------------- Connection settings ----------------
 # The glove sends its data over ESP-NOW to the receiver ESP32
 # (esp_now_receiver.ino), which is plugged into this computer by USB and
-# forwards each line to this serial port. Check Device Manager > Ports for
+# forwards each line to this serial port. Check Device Manager > oPrts for
 # the receiver's COM number.
 SERIAL_PORT = 'COM4'
 BAUD_RATE = 115200
 
-SENSITIVITY = 50.0  # Increased so small movements translate to whole pixels
+SENSITIVITY = 40.0  # Increased so small movements translate to whole pixels
 
 # Disable PyAutoGUI's hidden delay
 pyautogui.PAUSE = 0
@@ -80,13 +80,13 @@ while True:
                 dy = wrap_angle(pitch - prev_pitch) * SENSITIVITY
 
                 move_x = int(dx)
-                move_y = int(-dy) # Inverted so tilting down moves cursor down
+                move_y = int(dy)
 
                 # print(f"IMU: {yaw:.2f}, {pitch:.2f} | Moving Mouse: X={move_x}, Y={move_y}")
 
                 # Only send command if movement is at least 1 pixel
                 if move_x != 0 or move_y != 0:
-                    pyautogui.move(-move_x, -move_y)
+                    pyautogui.move(-move_x * 3, -move_y * 2)
 
             for i, name in enumerate(FINGER_NAMES):
                 if fingers[i] != prev_fingers[i]:
