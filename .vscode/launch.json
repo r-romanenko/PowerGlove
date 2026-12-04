@@ -8,8 +8,8 @@
       "args": [],
       "stopAtEntry": false,
       "externalConsole": true,
-      "cwd": "c:/Users/karif/VSCode repos/PowerGlove",
-      "program": "c:/Users/karif/VSCode repos/PowerGlove/build/Debug/outDebug",
+      "cwd": "c:/Users/karif/VSCode repos/PowerGlove/__pycache__",
+      "program": "c:/Users/karif/VSCode repos/PowerGlove/__pycache__/build/Debug/outDebug",
       "MIMode": "gdb",
       "miDebuggerPath": "gdb",
       "setupCommands": [
