@@ -116,6 +116,7 @@ void setupEspNow() {
 void setup(void) {
 
   Serial.begin(115200);
+  initModeButton();   // BOOT button switches glove/hand mode
   delay(500);
 
   Serial.println("PowerGlove ESP32 starting");
@@ -189,7 +190,7 @@ void updateFingers() {
 
 void loop() {
 
-  checkMode();   // type h = hand mode, g = glove mode in the Serial Monitor
+  checkMode();   // BOOT button switches glove/hand mode
   if (handMode) {
     handLoop();
     return;
