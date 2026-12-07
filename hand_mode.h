@@ -1,6 +1,6 @@
 // hand_mode.h
 
-// Type h in the Serial Monitor for hand mode, g for glove mode.
+// Press BOOT on the ESP32 to switch between hand and glove mode. LED on = hand mode.
 
 // arm
 
@@ -34,6 +34,7 @@ uint32_t lastSampleUs; //when the last sample was taken
 uint8_t plotCount;     //plot every Xth sample
 
 static inline void initBluetooth(void) {
+  Serial.print("INIT BLUETOOTH");
   bt.setPin("1234");
   bt.begin("arm", true); //true = master
   while (!bt.connect(handAddress)) {
@@ -44,7 +45,7 @@ static inline void initBluetooth(void) {
 
 static inline void initMotor(void) {
   Wire1.begin(27,14);
-  if (!motor.begin()) {
+  if (!motor.begin(&Wire1)) {
     Serial.println("motor driver not found");
   }
   motor.useLRA();
@@ -162,30 +163,42 @@ static bool calibrate(void) {
   return true;
 }
 
+const uint8_t MODE_BUTTON = 0; //BOOT button on the ESP32 board, LOW while pressed
+const uint8_t MODE_LED = 2;    //blue LED on the board, on = hand mode
+
 bool handMode = false;   //false = glove mode (their code), true = hand mode
 bool calibrated = false; //calibration only runs the first time we go to hand mode
 
-//Reads h or g from the Serial Monitor and switches the mode
-static void checkMode(void) {
-  if (!Serial.available()) {
-    return;
-  }
+static inline void initModeButton(void) {
+  pinMode(MODE_BUTTON, INPUT_PULLUP);
+  pinMode(MODE_LED, OUTPUT);
+  digitalWrite(MODE_LED, LOW); //start in glove mode
+}
 
-  switch (Serial.read()) {
-    case 'h':
-      handMode = true;
-      lastSampleUs = micros(); //don't catch up on the samples missed in glove mode
-      Serial.println("hand mode");
-      break;
-    case 'g':
-      handMode = false;
-      if (calibrated) {
-        bt.println("G0");          //open the hand
-        closed = false;
-        motor.setRealtimeValue(0); //stop the buzz
-      }
-      Serial.println("glove mode");
-      break;
+//Each press of BOOT switches between glove and hand mode
+static void checkMode(void) {
+  if (digitalRead(MODE_BUTTON) == HIGH) {
+    return; //not pressed
+  }
+  while (digitalRead(MODE_BUTTON) == LOW) {
+    //wait until it's let go
+  }
+  delay(50); //the contacts bounce for a few ms, wait that out
+
+  handMode = !handMode;
+  digitalWrite(MODE_LED, handMode);
+
+  if (handMode) {
+    lastSampleUs = micros(); //don't catch up on the samples missed in glove mode
+    Serial.println("hand mode");
+  }
+  else {
+    if (calibrated) {
+      bt.println("G0");          //open the hand
+      closed = false;
+      motor.setRealtimeValue(0); //stop the buzz
+    }
+    Serial.println("glove mode");
   }
 }
 
